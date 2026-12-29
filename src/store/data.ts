@@ -1,5 +1,7 @@
 import type { IPersonConfig, IPrizeConfig } from '@/types/storeType'
-import { id } from 'zod/v4/locales'
+import defaultBackgroundImageUrl from '@/assets/images/default-background.svg'
+import defaultTicketImageUrl from '@/assets/images/lottery-ticket.png'
+import { DEFAULT_PRIZE_NAME_COLOR } from '@/constant/config'
 
 const originUrl = 'https://to2026.xyz'
 type IPersonConfigWithoutUuid = Omit<IPersonConfig, 'uuid'>
@@ -106,14 +108,16 @@ export const defaultPrizeList = <IPrizeConfig[]>[
     {
         id: '001',
         name: '三等奖',
+        prizeName: '',
+        color: DEFAULT_PRIZE_NAME_COLOR,
         sort: 1,
         isAll: false,
         count: 3,
         isUsedCount: 0,
         picture: {
-            id: '2',
-            name: '三等奖',
-            url: `${originUrl}/resource/image/image3.png`,
+            id: '',
+            name: '',
+            url: '',
         },
         separateCount: {
             enable: true,
@@ -127,14 +131,16 @@ export const defaultPrizeList = <IPrizeConfig[]>[
     {
         id: '002',
         name: '二等奖',
+        prizeName: '',
+        color: DEFAULT_PRIZE_NAME_COLOR,
         sort: 2,
         isAll: false,
         count: 2,
         isUsedCount: 0,
         picture: {
-            id: '1',
-            name: '二等奖',
-            url: `${originUrl}/resource/image/image2.png`,
+            id: '',
+            name: '',
+            url: '',
         },
         separateCount: {
             enable: false,
@@ -148,14 +154,16 @@ export const defaultPrizeList = <IPrizeConfig[]>[
     {
         id: '003',
         name: '一等奖',
+        prizeName: '',
+        color: DEFAULT_PRIZE_NAME_COLOR,
         sort: 3,
         isAll: false,
         count: 1,
         isUsedCount: 0,
         picture: {
-            id: '0',
-            name: '一等奖',
-            url: `${originUrl}/resource/image/image1.png`,
+            id: '',
+            name: '',
+            url: '',
         },
         separateCount: {
             enable: false,
@@ -169,14 +177,16 @@ export const defaultPrizeList = <IPrizeConfig[]>[
     {
         id: '004',
         name: '超级大奖',
+        prizeName: '',
+        color: DEFAULT_PRIZE_NAME_COLOR,
         sort: 4,
         isAll: false,
         count: 1,
         isUsedCount: 0,
         picture: {
-            id: '3',
-            name: '超级奖',
-            url: `${originUrl}/resource/image/image4.png`,
+            id: '',
+            name: '',
+            url: '',
         },
         separateCount: {
             enable: false,
@@ -190,14 +200,16 @@ export const defaultPrizeList = <IPrizeConfig[]>[
     {
         id: '005',
         name: '特别奖',
+        prizeName: '',
+        color: DEFAULT_PRIZE_NAME_COLOR,
         sort: 5,
         isAll: false,
         count: 1,
         isUsedCount: 0,
         picture: {
-            id: '4',
-            name: '特别奖',
-            url: `${originUrl}/resource/image/image5.png`,
+            id: '',
+            name: '',
+            url: '',
         },
         separateCount: {
             enable: false,
@@ -212,14 +224,16 @@ export const defaultPrizeList = <IPrizeConfig[]>[
 export const defaultCurrentPrize = <IPrizeConfig>{
     id: '001',
     name: '三等奖',
+    prizeName: '',
+    color: DEFAULT_PRIZE_NAME_COLOR,
     sort: 1,
     isAll: false,
     count: 12,
     isUsedCount: 0,
     picture: {
-        id: '2',
-        name: '三等奖',
-        url: `${originUrl}/resource/image/image3.png`,
+        id: '',
+        name: '',
+        url: '',
     },
     separateCount: {
         enable: true,
@@ -233,6 +247,8 @@ export const defaultCurrentPrize = <IPrizeConfig>{
 export const defaultTemporaryPrize = <IPrizeConfig>{
     id: '',
     name: '',
+    prizeName: '',
+    color: DEFAULT_PRIZE_NAME_COLOR,
     sort: 0,
     isAll: false,
     count: 1,
@@ -279,6 +295,16 @@ export const defaultImageList = [
         url: `${originUrl}/resource/image/image5.png`,
     },
 ]
+export const defaultTicketImage = {
+    id: 'default-ticket',
+    name: '羊年抽奖券',
+    url: defaultTicketImageUrl,
+}
+export const defaultBackgroundImage = {
+    id: 'default-background',
+    name: '默认背景',
+    url: defaultBackgroundImageUrl,
+}
 export const defaultPatternList = [21, 38, 55, 54, 53, 70, 87, 88, 89, 23, 40, 57, 74, 91, 92, 76, 59, 42, 25, 24, 27, 28, 29, 46, 63, 62, 61, 78, 95, 96, 97, 20, 19, 31, 48, 66, 67, 84, 101, 100, 32, 33, 93, 65, 82, 99]
 
 export const defaultServerHostList = [

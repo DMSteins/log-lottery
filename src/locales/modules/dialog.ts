@@ -11,6 +11,7 @@ export const dialogEn = {
     uploadFileTitle: 'Upload File',
     uploadImageTitle: 'Upload Image',
     uploadAudioTitle: 'Upload Audio',
+    dialogGenerateTickets: 'This will generate tickets No. 1 - {count} and replace the current participant list. Continue?',
 }
 
 export const dialogZhCn = {
@@ -26,6 +27,7 @@ export const dialogZhCn = {
     uploadFileTitle: '上传文件',
     uploadImageTitle: '上传图片',
     uploadAudioTitle: '上传音频',
+    dialogGenerateTickets: '将生成编号 1 - {count} 的羊年抽奖券，并覆盖现有人员名单，是否继续？',
 }
 
 export const dialog = {

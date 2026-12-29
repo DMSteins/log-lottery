@@ -33,6 +33,7 @@ export function useViewModel() {
         getIsShowAvatar: isShowAvatar,
         getDefiniteTime: definiteTime,
         getWinMusic: isWinMusic,
+        getTicketImage: ticketImage,
     } = storeToRefs(globalConfig)
     const { getAlreadyPersonList: alreadyPersonList, getNotPersonList: notPersonList } = storeToRefs(personConfig)
 
@@ -50,6 +51,7 @@ export function useViewModel() {
     const isShowAvatarValue = ref(structuredClone(isShowAvatar.value))
     const patternColorValue = ref(structuredClone(patternColor.value))
     const backgroundImageValue = ref(backgroundImage.value)
+    const ticketImageValue = ref(ticketImage.value)
     const currentFontValue = ref(structuredClone(currentFont.value))
     const currentTitleFontValue = ref(structuredClone(currentTitleFont.value))
     const titleFontSyncGlobalValue = ref(structuredClone(titleFontSyncGlobal.value))
@@ -175,7 +177,10 @@ export function useViewModel() {
         globalConfig.setIsShowPrizeList(isShowPrizeListValue.value)
     })
     watch(backgroundImageValue, (val) => {
-        globalConfig.setBackground(val)
+        globalConfig.setBackground(val ? { ...val } : {})
+    })
+    watch(ticketImageValue, (val) => {
+        globalConfig.setTicketImage(val?.url ? { ...val } : null)
     })
     watch(currentFontValue, (val) => {
         globalConfig.setFont(val)
@@ -222,6 +227,7 @@ export function useViewModel() {
         isRowCountChange,
         themeValue,
         backgroundImageValue,
+        ticketImageValue,
         cardColorValue,
         luckyCardColorValue,
         textColorValue,

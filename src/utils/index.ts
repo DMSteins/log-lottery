@@ -1,5 +1,8 @@
+import type { IPersonConfig } from '@/types/storeType'
 import dayjs from 'dayjs'
 import { v4 as uuidv4 } from 'uuid'
+import * as XLSX from 'xlsx'
+import i18n from '@/locales/i18n'
 /**
  * @description: 处理表格数据，添加x,y,id等信息
  * @param tableData 表格数据
@@ -54,4 +57,28 @@ export function themeChange(theme: string) {
         html[0].setAttribute('data-theme', theme)
         localStorage.setItem('theme', theme)
     }
+}
+
+/**
+ * @description: 将人员/中奖列表导出为 Excel
+ * @returns 是否成功导出
+ */
+export function exportPersonExcel(personList: IPersonConfig[], fileName = 'data.xlsx'): boolean {
+    if (!personList.length) {
+        return false
+    }
+    const data = personList.map(item => ({
+        [i18n.global.t('data.number')]: item.uid,
+        [i18n.global.t('data.isWin')]: item.isWin ? i18n.global.t('data.yes') : i18n.global.t('data.no'),
+        [i18n.global.t('data.department')]: item.department,
+        [i18n.global.t('data.name')]: item.name,
+        [i18n.global.t('data.identity')]: item.identity,
+        [i18n.global.t('data.prizeName')]: (item.prizeName || []).join(','),
+        [i18n.global.t('data.prizeTime')]: (item.prizeTime || []).join(','),
+    }))
+    const worksheet = XLSX.utils.json_to_sheet(data)
+    const workbook = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Sheet1')
+    XLSX.writeFile(workbook, fileName)
+    return true
 }

@@ -1,7 +1,7 @@
 <script setup lang='ts'>
 import type { IPrizeConfig } from '@/types/storeType'
 import { ref, watch } from 'vue'
-import defaultPrizeImage from '@/assets/images/龙.png'
+import { getPrizeNameColor } from '@/utils/color'
 import { useGsap } from './useGsap'
 
 const props = defineProps<{
@@ -11,6 +11,10 @@ const props = defineProps<{
     temporaryPrizeShow: boolean
     addTemporaryPrize: () => void
 }>()
+
+function getPrizeTooltip(item: IPrizeConfig) {
+    return item.prizeName ? `${item.name} · ${item.prizeName}` : item.name
+}
 
 const prizeShow = defineModel<boolean>('prizeShow')
 const scrollContainerRef = ref<any>(null)
@@ -82,20 +86,20 @@ watch ([prizeShow, () => props.temporaryPrizeShow], (val) => {
                 v-if="item.isUsed"
                 class="absolute z-50 w-full left-0 h-full bg-gray-800/70 item-mask rounded-xl"
               />
-              <figure class="w-10 h-10 rounded-xl">
-                <ImageSync v-if="item.picture.url" :img-item="item.picture" />
-                <img
-                  v-else :src="defaultPrizeImage" alt="Prize"
-                  class="object-cover h-full rounded-xl"
-                >
+              <figure v-if="item.picture.url" class="w-10 h-10 rounded-xl">
+                <ImageSync :img-item="item.picture" />
               </figure>
               <div class="items-center p-0 card-body">
-                <div class="tooltip tooltip-left w-full pl-1" :data-tip="item.name">
+                <div class="tooltip tooltip-left w-full pl-1" :data-tip="getPrizeTooltip(item)">
                   <h2
                     class="w-24 p-0 m-0 overflow-hidden card-title whitespace-nowrap text-ellipsis"
+                    :style="{ color: getPrizeNameColor(item.color) }"
                   >
                     {{ item.name }}
                   </h2>
+                  <p v-if="item.prizeName" class="prize-goods-name" :title="item.prizeName">
+                    {{ item.prizeName }}
+                  </p>
                 </div>
                 <p class="absolute z-40 p-0 m-0 text-gray-300/80 mt-9">
                   {{ item.isUsedCount }}/{{
@@ -120,4 +124,15 @@ watch ([prizeShow, () => props.temporaryPrizeShow], (val) => {
 
 <style scoped lang="scss">
 @use "./index.scss";
+
+.prize-goods-name {
+    max-width: 6rem;
+    margin: 0;
+    padding-left: 4px;
+    overflow: hidden;
+    font-size: 12px;
+    color: rgba(203, 213, 225, 0.85);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
 </style>

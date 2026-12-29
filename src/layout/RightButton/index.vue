@@ -1,7 +1,7 @@
 <script setup lang='ts'>
 import { useFullscreen } from '@vueuse/core'
 import { useQRCode } from '@vueuse/integrations/useQRCode'
-import { Maximize, Minimize, TabletSmartphone } from 'lucide-vue-next'
+import { Layers3, Maximize, Minimize, TabletSmartphone } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -33,6 +33,9 @@ function enterConfig() {
 }
 function enterHome() {
     router.push('/log-lottery')
+}
+function enterFlip() {
+    router.push('/log-lottery/flip')
 }
 async function openMobileQrCode() {
     const originUrl = getOriginUrl()
@@ -92,7 +95,7 @@ onMounted(() => {
         <Maximize />
       </div>
     </div>
-    <div v-if="route.path.includes('/config')" class="tooltip tooltip-left" :data-tip="t('tooltip.toHome')">
+    <div v-if="route.path.includes('/config') || route.name === 'FlipLottery'" class="tooltip tooltip-left" :data-tip="t('tooltip.toHome')">
       <div
         class="flex items-center justify-center w-10 h-10 p-0 m-0 cursor-pointer setting-container bg-slate-500/50 rounded-l-xl hover:bg-slate-500/80 hover:text-blue-400/90"
         @click="enterHome"
@@ -100,12 +103,20 @@ onMounted(() => {
         <svg-icon name="home" />
       </div>
     </div>
-    <div v-else class="tooltip tooltip-left" :data-tip="t('tooltip.settingConfiguration')">
+    <div v-if="!route.path.includes('/config')" class="tooltip tooltip-left" :data-tip="t('tooltip.settingConfiguration')">
       <div
         class="flex items-center justify-center w-10 h-10 p-0 m-0 cursor-pointer setting-container bg-slate-500/50 rounded-l-xl hover:bg-slate-500/80 hover:text-blue-400/90"
         @click="enterConfig"
       >
         <svg-icon name="setting" />
+      </div>
+    </div>
+    <div v-if="route.name !== 'FlipLottery'" class="tooltip tooltip-left" :data-tip="t('sidebar.flipLottery')">
+      <div
+        class="flex items-center justify-center w-10 h-10 p-0 m-0 cursor-pointer setting-container bg-slate-500/50 rounded-l-xl hover:bg-slate-500/80 hover:text-blue-400/90"
+        @click="enterFlip"
+      >
+        <Layers3 />
       </div>
     </div>
     <div class="tooltip tooltip-left" :data-tip="currentMusic.item ? `${currentMusic.item.name}\n\r ${t('tooltip.nextSong')}` : t('tooltip.noSongPlay')">

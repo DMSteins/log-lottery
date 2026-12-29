@@ -23,6 +23,9 @@ export const errorEn = {
     deleteFail: '删除失败',
     success: 'Success',
     fail: 'Failed',
+    ticketCountInvalid: 'Ticket count must be between 1 and {max}',
+    ticketGenerateSuccess: 'Generated {count} tickets (No. 1 - {count})',
+    resetWinnerSuccess: 'Winner records reset',
 }
 
 export const errorZhCn = {
@@ -50,6 +53,9 @@ export const errorZhCn = {
     deleteFail: '删除失败',
     success: '成功',
     fail: '失败',
+    ticketCountInvalid: '抽奖券总数需在 1 - {max} 之间',
+    ticketGenerateSuccess: '已生成 {count} 张羊年抽奖券（编号 1 - {count}）',
+    resetWinnerSuccess: '已重置中奖人员',
 }
 
 export const error = {

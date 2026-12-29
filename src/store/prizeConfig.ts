@@ -1,6 +1,33 @@
 import type { IPrizeConfig } from '@/types/storeType'
 import { defineStore } from 'pinia'
+import { DEFAULT_PRIZE_NAME_COLOR } from '@/constant/config'
 import { defaultCurrentPrize, defaultPrizeList } from './data'
+
+function createEmptyTemporaryPrize(): IPrizeConfig {
+    return {
+        id: '',
+        name: '',
+        prizeName: '',
+        color: DEFAULT_PRIZE_NAME_COLOR,
+        sort: 0,
+        isAll: false,
+        count: 1,
+        isUsedCount: 0,
+        picture: {
+            id: '-1',
+            name: '',
+            url: '',
+        },
+        separateCount: {
+            enable: true,
+            countList: [],
+        },
+        desc: '',
+        isShow: false,
+        isUsed: false,
+        frequency: 1,
+    }
+}
 
 export const usePrizeConfig = defineStore('prize', {
     state() {
@@ -8,27 +35,7 @@ export const usePrizeConfig = defineStore('prize', {
             prizeConfig: {
                 prizeList: defaultPrizeList,
                 currentPrize: defaultCurrentPrize,
-                temporaryPrize: {
-                    id: '',
-                    name: '',
-                    sort: 0,
-                    isAll: false,
-                    count: 1,
-                    isUsedCount: 0,
-                    picture: {
-                        id: '-1',
-                        name: '',
-                        url: '',
-                    },
-                    separateCount: {
-                        enable: true,
-                        countList: [],
-                    },
-                    desc: '',
-                    isShow: false,
-                    isUsed: false,
-                    frequency: 1,
-                } as IPrizeConfig,
+                temporaryPrize: createEmptyTemporaryPrize(),
             },
         }
     },
@@ -113,54 +120,28 @@ export const usePrizeConfig = defineStore('prize', {
         },
         // 重置临时奖项
         resetTemporaryPrize() {
-            this.prizeConfig.temporaryPrize = {
-                id: '',
-                name: '',
-                sort: 0,
-                isAll: false,
-                count: 1,
-                isUsedCount: 0,
-                picture: {
-                    id: '-1',
-                    name: '',
-                    url: '',
-                },
-                separateCount: {
-                    enable: true,
-                    countList: [],
-                },
-                desc: '',
-                isShow: false,
-                isUsed: false,
-                frequency: 1,
-            } as IPrizeConfig
+            this.prizeConfig.temporaryPrize = createEmptyTemporaryPrize()
+        },
+        // 兼容旧配置中缺少奖品名称或奖项颜色的情况
+        normalizePrizeConfig() {
+            const normalize = (item: IPrizeConfig) => {
+                if (item.prizeName === undefined) {
+                    item.prizeName = ''
+                }
+                if (!item.color) {
+                    item.color = DEFAULT_PRIZE_NAME_COLOR
+                }
+            }
+            this.prizeConfig.prizeList.forEach(normalize)
+            normalize(this.prizeConfig.currentPrize)
+            normalize(this.prizeConfig.temporaryPrize)
         },
         // 重置所有配置
         resetDefault() {
             this.prizeConfig = {
                 prizeList: defaultPrizeList,
                 currentPrize: defaultCurrentPrize,
-                temporaryPrize: {
-                    id: '',
-                    name: '',
-                    sort: 0,
-                    isAll: false,
-                    count: 1,
-                    isUsedCount: 0,
-                    picture: {
-                        id: '-1',
-                        name: '',
-                        url: '',
-                    },
-                    separateCount: {
-                        enable: true,
-                        countList: [],
-                    },
-                    desc: '',
-                    isShow: false,
-                    isUsed: false,
-                    frequency: 1,
-                } as IPrizeConfig,
+                temporaryPrize: createEmptyTemporaryPrize(),
             }
         },
     },

@@ -1,5 +1,15 @@
 import type { IPersonConfig } from '@/types/storeType'
-import { rgba } from '@/utils/color'
+import { getPrizeNameColor, rgba } from '@/utils/color'
+
+function escapeHtml(value?: string) {
+    return (value || '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        '\'': '&#39;',
+    }[char]!))
+}
 
 interface IUseElementStyle {
     element: any
@@ -12,30 +22,42 @@ interface IUseElementStyle {
     scale: number
     textSize: number
     mod: 'default' | 'lucky' | 'sphere'
+    prizeName?: string
+    prizeColor?: string
+    goodsName?: string
+    ticketImageUrl?: string
     type?: 'add' | 'change'
 
 }
 export function useElementStyle(props: IUseElementStyle) {
-    const { element, person, index, patternList, patternColor, cardColor, cardSize, scale, textSize, mod, type } = props
-    if (patternList.includes(index + 1) && mod === 'default') {
-        element.style.backgroundColor = rgba(patternColor, Math.random() * 0.2 + 0.8)
-    }
-    else if (mod === 'sphere' || mod === 'default') {
-        element.style.backgroundColor = rgba(cardColor, Math.random() * 0.5 + 0.25)
-    }
-    else if (mod === 'lucky') {
-        element.style.backgroundColor = rgba(cardColor, 0.8)
-    }
-    element.style.border = `1px solid ${rgba(cardColor, 0.25)}`
-    element.style.boxShadow = `0 0 12px ${rgba(cardColor, 0.5)}`
-    element.style.width = `${cardSize.width * scale}px`
-    element.style.height = `${cardSize.height * scale}px`
-    if (mod === 'lucky') {
-        element.className = 'lucky-element-card'
+    const { element, person, index, patternList, patternColor, cardColor, cardSize, scale, textSize, mod, prizeName, prizeColor, goodsName, ticketImageUrl, type } = props
+    if (ticketImageUrl) {
+        element.style.backgroundImage = `url("${ticketImageUrl.replaceAll('"', '%22')}")`
+        element.style.backgroundSize = '100% 100%'
+        element.style.backgroundPosition = 'center'
+        element.style.backgroundRepeat = 'no-repeat'
+        element.style.backgroundColor = mod === 'lucky' ? 'rgba(220, 38, 38, 0.08)' : 'rgba(255, 255, 255, 0.02)'
+        element.style.border = mod === 'lucky' ? '2px solid #dc2626' : '1px solid rgba(180, 30, 30, 0.35)'
+        element.style.boxShadow = mod === 'lucky' ? '0 0 24px rgba(220, 38, 38, 0.9)' : '0 0 12px rgba(0, 0, 0, 0.25)'
     }
     else {
-        element.className = 'element-card'
+        element.style.backgroundImage = ''
+        if (patternList.includes(index + 1) && mod === 'default') {
+            element.style.backgroundColor = rgba(patternColor, Math.random() * 0.2 + 0.8)
+        }
+        else if (mod === 'sphere' || mod === 'default') {
+            element.style.backgroundColor = rgba(cardColor, Math.random() * 0.5 + 0.25)
+        }
+        else if (mod === 'lucky') {
+            element.style.backgroundColor = rgba(cardColor, 0.8)
+        }
+        element.style.border = `1px solid ${rgba(cardColor, 0.25)}`
+        element.style.boxShadow = `0 0 12px ${rgba(cardColor, 0.5)}`
     }
+    element.style.width = `${cardSize.width * scale}px`
+    element.style.height = `${cardSize.height * scale}px`
+    const className = mod === 'lucky' ? 'lucky-element-card' : 'element-card'
+    element.className = ticketImageUrl ? `${className} ticket-card` : className
     if (type === 'add') {
         element.addEventListener('mouseenter', (ev: MouseEvent) => {
             const target = ev.target as HTMLElement
@@ -61,12 +83,24 @@ export function useElementStyle(props: IUseElementStyle) {
     }
 
     element.children[2].style.fontSize = `${textSize * scale * 0.5}px`
-    // 设置部门和身份的默认值
-    element.children[2].innerHTML = ''
-    if (person.department || person.identity) {
-        element.children[2].innerHTML = `${person.department ? person.department : ''}<br/>${person.identity ? person.identity : ''}`
+    // 中奖卡片额外显示当前奖项名称与奖品名称
+    const detailLines = [escapeHtml(person.department), escapeHtml(person.identity)]
+    if (mod === 'lucky' && prizeName) {
+        const color = getPrizeNameColor(prizeColor)
+        detailLines.push(`<span class="award-name" style="color:${color}">${escapeHtml(prizeName)}</span>`)
+        if (goodsName) {
+            detailLines.push(escapeHtml(goodsName))
+        }
     }
-    element.children[3].src = person.avatar
+    element.children[2].innerHTML = detailLines.filter(Boolean).join('<br/>')
+    if (person.avatar) {
+        element.children[3].src = person.avatar
+        element.children[3].style.display = ''
+    }
+    else {
+        element.children[3].removeAttribute('src')
+        element.children[3].style.display = 'none'
+    }
     return element
 }
 interface CardRule {
@@ -270,6 +304,10 @@ function createRuleForCount(count: number) {
     const rule = Array.from({ length: len }).fill(0).map(() => base + (rem > 0 ? (rem--, 1) : 0))
     const scale = Math.max(0.9, 1.2 - (len - 3) * 0.1)
     return { maxLine: Math.min(10, Math.ceil(count / len)), scale, rule, length: len }
+}
+
+export function getLuckyCardRule(count: number) {
+    return cardRule[count] ?? createRuleForCount(count)
 }
 
 export function useElementPosition(

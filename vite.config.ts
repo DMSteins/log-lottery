@@ -64,6 +64,8 @@ export default defineConfig(({ mode }) => {
                 dts: path.resolve(path.resolve(__dirname, 'src'), 'auto-imports.d.ts'),
             }),
             Components({
+                // shadcn-vue 组件均通过 @/components/ui/* 显式导入，避免与业务组件重名
+                globsExclude: ['src/components/ui/**'],
                 resolvers: [
                     // 自动注册图标组件
                     IconsResolver({

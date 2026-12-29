@@ -23,6 +23,8 @@ export interface Separate {
 export interface IPrizeConfig {
     id: number | string
     name: string
+    prizeName: string
+    color: string
     sort: number
     isAll: boolean
     count: number

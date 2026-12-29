@@ -2,13 +2,17 @@
 import type { IPrizeConfig } from '@/types/storeType'
 import { useI18n } from 'vue-i18n'
 
-import defaultPrizeImage from '@/assets/images/龙.png'
+import { getPrizeNameColor } from '@/utils/color'
 
 defineProps<{
     temporaryPrize: IPrizeConfig
     addTemporaryPrize: () => void
     deleteTemporaryPrize: () => void
 }>()
+
+function getPrizeTooltip(item: IPrizeConfig) {
+    return item.prizeName ? `${item.name} · ${item.prizeName}` : item.name
+}
 
 const { t } = useI18n()
 </script>
@@ -20,15 +24,20 @@ const { t } = useI18n()
         v-if="temporaryPrize.isUsed"
         class="absolute z-50 w-full h-full bg-gray-800/70 item-mask rounded-xl"
       />
-      <figure class="w-10 h-10 rounded-xl">
-        <ImageSync v-if="temporaryPrize.picture.url" :img-item="temporaryPrize.picture" />
-        <img v-else :src="defaultPrizeImage" alt="Prize" class="object-cover h-full rounded-xl">
+      <figure v-if="temporaryPrize.picture.url" class="w-10 h-10 rounded-xl">
+        <ImageSync :img-item="temporaryPrize.picture" />
       </figure>
       <div class="items-center p-0 text-center card-body">
-        <div class="tooltip tooltip-left" :data-tip="temporaryPrize.name">
-          <h2 class="p-0 m-0 overflow-hidden w-28 card-title whitespace-nowrap text-ellipsis">
+        <div class="tooltip tooltip-left" :data-tip="getPrizeTooltip(temporaryPrize)">
+          <h2
+            class="p-0 m-0 overflow-hidden w-28 card-title whitespace-nowrap text-ellipsis"
+            :style="{ color: getPrizeNameColor(temporaryPrize.color) }"
+          >
             {{ temporaryPrize.name }}
           </h2>
+          <p v-if="temporaryPrize.prizeName" class="prize-goods-name" :title="temporaryPrize.prizeName">
+            {{ temporaryPrize.prizeName }}
+          </p>
         </div>
         <p class="absolute z-40 p-0 m-0 text-gray-300/80 mt-9">
           {{ temporaryPrize.isUsedCount }}/{{ temporaryPrize.count }}
@@ -55,5 +64,14 @@ const { t } = useI18n()
 </template>
 
 <style scoped>
-
+.prize-goods-name {
+    max-width: 7rem;
+    margin: 0;
+    padding-left: 4px;
+    overflow: hidden;
+    font-size: 12px;
+    color: rgba(203, 213, 225, 0.85);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
 </style>

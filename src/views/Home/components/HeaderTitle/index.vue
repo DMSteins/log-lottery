@@ -8,6 +8,7 @@ import { rgbToHex } from '@/utils/color'
 interface Props {
     textSize: number
     textColor: string
+    titleColor?: string
     topTitle: string
     tableData: any[]
     setDefaultPersonList: () => void
@@ -18,9 +19,9 @@ interface Props {
 
 const props = defineProps<Props>()
 const router = useRouter()
-const { tableData, textSize, textColor, topTitle, setDefaultPersonList, titleFont, titleFontSyncGlobal } = toRefs(props)
+const { tableData, textSize, textColor, titleColor, topTitle, setDefaultPersonList, titleFont, titleFontSyncGlobal } = toRefs(props)
 const isTextColor = computed(() => {
-    return rgbToHex(textColor.value) !== '#00000000'
+    return !!titleColor.value || rgbToHex(textColor.value) !== '#00000000'
 })
 const titleStyle = computed(() => {
     const style: CSSProperties = {
@@ -29,7 +30,10 @@ const titleStyle = computed(() => {
     if (!titleFontSyncGlobal.value) {
         style.fontFamily = titleFont.value
     }
-    if (isTextColor.value) {
+    if (titleColor.value) {
+        style.color = titleColor.value
+    }
+    else if (isTextColor.value) {
         style.color = textColor.value
     }
 
@@ -42,7 +46,7 @@ const { t } = useI18n()
   <div class="absolute z-10 flex flex-col items-center justify-center -translate-x-1/2 left-1/2">
     <h2
       class="pt-12 m-0 mb-12 tracking-wide text-center leading-12"
-      :class="{ 'animate-pulse bg-linear-to-r from-primary via-secondary to-accent bg-clip-text text-transparent': !isTextColor }"
+      :class="{ 'bg-linear-to-r from-yellow-200 via-amber-400 to-yellow-600 bg-clip-text text-transparent': !isTextColor }"
       :style="titleStyle"
     >
       {{ topTitle }}

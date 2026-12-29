@@ -78,6 +78,7 @@ export function useMounted(tipDialog: Ref<any>) {
     }, { immediate: true, deep: true })
     onMounted(() => {
         themeChange(localTheme.value.name)
+        prizeConfig.normalizePrizeConfig()
         setCurrentPrize()
         if (isShowMobileWarn()) {
             tipDialog.value.showDialog()

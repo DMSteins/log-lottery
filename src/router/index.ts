@@ -64,6 +64,15 @@ export const configRoutes = {
             },
         },
         {
+            path: '/log-lottery/config/flip',
+            name: 'FlipLotteryConfig',
+            component: () => import('@/views/Config/Flip/FlipConfig.vue'),
+            meta: {
+                title: i18n.global.t('sidebar.flipConfig'),
+                icon: 'prize',
+            },
+        },
+        {
             path: '/log-lottery/config/global',
             name: 'GlobalConfig',
             redirect: '/log-lottery/config/global/all',
@@ -136,6 +145,14 @@ const routes = [
                 path: '/log-lottery/home',
                 name: 'Home',
                 component: Home,
+            },
+            {
+                path: '/log-lottery/flip',
+                name: 'FlipLottery',
+                component: () => import('@/views/Config/Flip/index.vue'),
+                meta: {
+                    title: i18n.global.t('sidebar.flipLottery'),
+                },
             },
             {
                 path: '/log-lottery/demo',

@@ -1,7 +1,10 @@
 <script setup lang='ts'>
 import type { IImage, IPrizeConfig } from '@/types/storeType'
 import { ref } from 'vue'
+import { ColorPicker } from 'vue3-colorpicker'
 import { useI18n } from 'vue-i18n'
+import { getPrizeNameColor } from '@/utils/color'
+import 'vue3-colorpicker/style.css'
 
 defineProps<{
     changePersonCount: () => void
@@ -37,12 +40,28 @@ defineExpose({
       <div class="flex flex-col gap-3">
         <label class="flex w-full max-w-xs">
           <div class="label">
-            <span class="label-text">{{ t('table.name') }}:</span>
+            <span class="label-text">{{ t('table.prizeName') }}:</span>
           </div>
           <input
-            v-model="temporaryPrize.name" type="text" :placeholder="t('placeHolder.name')"
+            v-model="temporaryPrize.name" type="text" :placeholder="t('placeHolder.awardName')"
+            class="max-w-xs input-sm input input-bordered"
+            :style="{ color: getPrizeNameColor(temporaryPrize.color) }"
+          >
+        </label>
+        <label class="flex w-full max-w-xs">
+          <div class="label">
+            <span class="label-text">{{ t('table.goodsName') }}:</span>
+          </div>
+          <input
+            v-model="temporaryPrize.prizeName" type="text" :placeholder="t('placeHolder.goodsName')"
             class="max-w-xs input-sm input input-bordered"
           >
+        </label>
+        <label class="flex items-center gap-3 w-full max-w-xs">
+          <div class="label">
+            <span class="label-text">{{ t('table.awardColor') }}:</span>
+          </div>
+          <ColorPicker v-model="temporaryPrize.color" v-model:pure-color="temporaryPrize.color" />
         </label>
         <label class="flex w-full max-w-xs">
           <div class="label">

@@ -2,8 +2,9 @@ import type { IPrizeConfig } from '@/types/storeType'
 import localforage from 'localforage'
 import { cloneDeep } from 'lodash-es'
 import { storeToRefs } from 'pinia'
-import { onMounted, ref, watch } from 'vue'
+import { nextTick, onMounted, ref, watch } from 'vue'
 import { useToast } from 'vue-toast-notification'
+import { DEFAULT_PRIZE_NAME_COLOR } from '@/constant/config'
 import i18n from '@/locales/i18n'
 import useStore from '@/store'
 
@@ -19,13 +20,16 @@ export function usePrizeConfig() {
     const { getImageList: localImageList } = storeToRefs(globalConfig)
     const imgList = ref<any[]>([])
 
-    const prizeList = ref(cloneDeep(localPrizeList.value))
+    const prizeList = ref(cloneDeep(localPrizeList.value).map(item => ({
+        ...item,
+        prizeName: item.prizeName ?? '',
+        color: item.color || DEFAULT_PRIZE_NAME_COLOR,
+    })))
     const selectedPrize = ref<IPrizeConfig | null>()
 
+    // 仅用于准备分批设置的数据，不再改动奖项的抽取状态
     function selectPrize(item: IPrizeConfig) {
         selectedPrize.value = item
-        selectedPrize.value.isUsedCount = 0
-        selectedPrize.value.isUsed = false
 
         if (selectedPrize.value.separateCount.countList.length > 1) {
             return
@@ -40,6 +44,14 @@ export function usePrizeConfig() {
                 },
             ],
         }
+    }
+
+    // EditSeparateDialog 依赖 totalNumber 变化来打开弹窗，
+    // 先清空再赋值可以保证重复点击同一个奖项也能再次打开
+    async function openSeparate(item: IPrizeConfig) {
+        selectedPrize.value = null
+        await nextTick()
+        selectPrize(item)
     }
 
     function changePrizeStatus(item: IPrizeConfig) {
@@ -79,13 +91,16 @@ export function usePrizeConfig() {
     }
 
     function delItem(item: IPrizeConfig) {
+        prizeList.value = prizeList.value.filter(prize => prize.id !== item.id)
         prizeConfig.deletePrizeConfig(item.id)
         toast.success(i18n.global.t('error.deleteSuccess'))
     }
-    function addPrize() {
+    function addPrize(): IPrizeConfig {
         const defaultPrizeCOnfig: IPrizeConfig = {
             id: new Date().getTime().toString(),
-            name: i18n.global.t('data.prizeName'),
+            name: i18n.global.t('table.prizeName'),
+            prizeName: '',
+            color: DEFAULT_PRIZE_NAME_COLOR,
             sort: 0,
             isAll: false,
             count: 1,
@@ -106,6 +121,7 @@ export function usePrizeConfig() {
         }
         prizeList.value.push(defaultPrizeCOnfig)
         toast.success(i18n.global.t('error.success'))
+        return defaultPrizeCOnfig
     }
     function resetDefault() {
         prizeConfig.resetDefault()
@@ -135,6 +151,7 @@ export function usePrizeConfig() {
         changePrizePerson,
         changePrizeStatus,
         selectPrize,
+        openSeparate,
         localImageList,
     }
 }

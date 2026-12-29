@@ -11,7 +11,9 @@ export const buttonEn = {
     downloadTemplate: 'Download Template',
     importData: 'Import Data',
     resetData: 'Reset Data',
+    resetWinner: 'Reset Winners',
     exportResult: 'Export Result',
+    exportExcel: 'Export Excel',
     add: 'Add',
     resetDefault: 'Reset Default',
     resetAllData: 'Reset All Data',
@@ -24,6 +26,7 @@ export const buttonEn = {
     close: 'Close',
     noInfoAndImport: 'No Info and import it',
     useDefault: 'Use Default Data',
+    generateTickets: 'Generate Tickets',
     loading: 'Loading...',
 }
 
@@ -40,7 +43,9 @@ export const buttonZhCn = {
     downloadTemplate: '下载模板',
     importData: '导入数据',
     resetData: '重置数据',
+    resetWinner: '重置中奖人员',
     exportResult: '导出结果',
+    exportExcel: '导出Excel',
     add: '添加',
     resetDefault: '重置为默认',
     resetAllData: '重置所有数据',
@@ -53,6 +58,7 @@ export const buttonZhCn = {
     close: '关闭',
     noInfoAndImport: '暂无人员信息，前往导入',
     useDefault: '使用默认数据',
+    generateTickets: '生成羊年抽奖券',
     loading: '加载中...',
 }
 

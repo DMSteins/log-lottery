@@ -1,7 +1,8 @@
 import type { IImage, IMusic } from '@/types/storeType'
 import { defineStore } from 'pinia'
+import { DEFAULT_TICKET_COUNT } from '@/constant/config'
 import i18n, { browserLanguage } from '@/locales/i18n'
-import { defaultImageList, defaultMusicList, defaultPatternList } from './data'
+import { defaultBackgroundImage, defaultImageList, defaultMusicList, defaultPatternList, defaultTicketImage } from './data'
 // import { IPrizeConfig } from '@/types/storeType';
 export const useGlobalConfig = defineStore('global', {
     state() {
@@ -14,6 +15,8 @@ export const useGlobalConfig = defineStore('global', {
                 language: browserLanguage,
                 definiteTime: null as number | null,
                 winMusic: false,
+                ticketCount: DEFAULT_TICKET_COUNT,
+                ticketImage: { ...defaultTicketImage } as IImage | null,
                 theme: {
                     name: 'dracula',
                     detail: { primary: '#0f5fd3' },
@@ -25,7 +28,7 @@ export const useGlobalConfig = defineStore('global', {
                     textSize: 30,
                     patternColor: '#1b66c9',
                     patternList: defaultPatternList as number[],
-                    background: {}, // 背景颜色或图片
+                    background: { ...defaultBackgroundImage } as IImage, // 背景颜色或图片
                     font: '微软雅黑',
                     titleFont: '微软雅黑',
                     titleFontSyncGlobal: true,
@@ -107,9 +110,12 @@ export const useGlobalConfig = defineStore('global', {
         getLanguage(state) {
             return state.globalConfig.language
         },
-        // 获取背景图片设置
+        // 获取背景图片设置（兼容旧配置中的空对象）
         getBackground(state) {
-            return state.globalConfig.theme.background
+            const background = state.globalConfig.theme.background
+            return background && typeof background === 'object' && 'url' in background
+                ? background
+                : { ...defaultBackgroundImage }
         },
         // 获取字体
         getFont(state) {
@@ -134,6 +140,15 @@ export const useGlobalConfig = defineStore('global', {
         // 是否播放获奖音乐
         getWinMusic(state) {
             return state.globalConfig.winMusic
+        },
+        // 抽奖券总数量
+        getTicketCount(state) {
+            return state.globalConfig.ticketCount ?? DEFAULT_TICKET_COUNT
+        },
+        // 抽奖卡片图片
+        getTicketImage(state) {
+            // 兼容旧配置：未设置时默认使用羊年抽奖券图片
+            return state.globalConfig.ticketImage === undefined ? { ...defaultTicketImage } : state.globalConfig.ticketImage
         },
     },
     actions: {
@@ -284,11 +299,21 @@ export const useGlobalConfig = defineStore('global', {
         setIsPlayWinMusic(winMusic: boolean) {
             this.globalConfig.winMusic = winMusic
         },
+        // 设置抽奖券总数量
+        setTicketCount(count: number) {
+            this.globalConfig.ticketCount = count
+        },
+        // 设置抽奖卡片图片
+        setTicketImage(image: IImage | null) {
+            this.globalConfig.ticketImage = image
+        },
         // 重置所有配置
         reset() {
             this.globalConfig = {
                 rowCount: 17,
                 winMusic: false,
+                ticketCount: DEFAULT_TICKET_COUNT,
+                ticketImage: { ...defaultTicketImage } as IImage | null,
                 isSHowPrizeList: true,
                 isShowAvatar: false,
                 topTitle: i18n.global.t('data.defaultTitle'),
@@ -305,7 +330,7 @@ export const useGlobalConfig = defineStore('global', {
                     textSize: 30,
                     patternColor: '#1b66c9',
                     patternList: defaultPatternList as number[],
-                    background: {}, // 背景颜色或图片
+                    background: { ...defaultBackgroundImage } as IImage, // 背景颜色或图片
                     font: '微软雅黑',
                     titleFont: '微软雅黑',
                     titleFontSyncGlobal: true,

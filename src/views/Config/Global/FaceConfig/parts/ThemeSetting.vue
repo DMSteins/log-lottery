@@ -5,6 +5,7 @@ import { ColorPicker } from 'vue3-colorpicker'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { daisyuiThemes } from '@/constant/theme'
+import { defaultBackgroundImage, defaultTicketImage } from '@/store/data'
 import 'vue3-colorpicker/style.css'
 
 interface Props {
@@ -17,6 +18,7 @@ const { t } = useI18n()
 
 const themeValue = defineModel<string>('themeValue')
 const backgroundImageValue = defineModel<object>('backgroundImageValue')
+const ticketImageValue = defineModel<any>('ticketImageValue')
 const cardColorValue = defineModel<string>('cardColorValue')
 const luckyCardColorValue = defineModel<string>('luckyCardColorValue')
 const textColorValue = defineModel<string>('textColorValue')
@@ -54,7 +56,7 @@ const patternColorValue = defineModel<string>('patternColorValue')
           {{ t('table.backgroundImage') }}
         </option>
         <option
-          v-for="(item, index) in [{ name: '❌', url: '', id: '' }, ...imageList]" :key="index"
+          v-for="(item, index) in [{ name: '❌', url: '', id: '' }, { ...defaultBackgroundImage }, ...imageList]" :key="index"
           :value="item"
           :title="item.name"
           class="box-border w-full truncate"
@@ -68,6 +70,24 @@ const patternColorValue = defineModel<string>('patternColorValue')
           {{ t('sidebar.imagesManagement') }}
         </a>
         {{ t('tooltip.uploadImage') }}</span>
+    </div>
+    <div class="w-full max-w-xs form-control">
+      <label class="label">
+        <span class="label-text">{{ t('table.ticketImage') }}</span>
+      </label>
+      <select
+        v-model="ticketImageValue"
+        class="box-border w-full max-w-xs truncate border-solid select border"
+      >
+        <option
+          v-for="(item, index) in [{ name: '❌', url: '', id: '' }, { ...defaultTicketImage }, ...imageList]" :key="index"
+          :value="item"
+          :title="item.name"
+          class="box-border w-full truncate"
+        >
+          <span class="truncate w-option-xs">{{ item.name }}</span>
+        </option>
+      </select>
     </div>
     <div class="grid w-full grid-cols-2 gap-4">
       <div class="flex flex-col items-center max-w-xs gap-1 form-control">

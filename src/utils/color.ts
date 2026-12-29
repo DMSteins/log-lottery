@@ -1,3 +1,5 @@
+import { DEFAULT_PRIZE_NAME_COLOR } from '@/constant/config'
+
 // 判断颜色是否rgb或者rgba
 export function isRgbOrRgba(color: string) {
     return color.includes('rgb') || color.includes('rgba')
@@ -70,4 +72,12 @@ export function rgbToHex(color: string) {
     }
 
     return hex
+}
+
+// 获取奖项名称颜色，兼容旧配置并校验颜色格式
+export function getPrizeNameColor(color?: string) {
+    if (!color || !/^(?:#[0-9a-fA-F]{3,8}|rgba?\([0-9.,\s%]+\))$/.test(color.trim())) {
+        return DEFAULT_PRIZE_NAME_COLOR
+    }
+    return color.trim()
 }

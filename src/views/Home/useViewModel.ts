@@ -1,7 +1,9 @@
 import type { Material, Object3D } from 'three'
 import type { TargetType } from './type'
+import type { IFileData } from '@/components/FileUpload/type'
 import type { IPersonConfig } from '@/types/storeType'
 import * as TWEEN from '@tweenjs/tween.js'
+import localforage from 'localforage'
 import { storeToRefs } from 'pinia'
 import { PerspectiveCamera, Scene } from 'three'
 import { CSS3DObject, CSS3DRenderer } from 'three-css3d'
@@ -45,10 +47,28 @@ export function useViewModel() {
         getTitleFontSyncGlobal: titleFontSyncGlobal,
         getDefiniteTime: definiteTime,
         getWinMusic: isPlayWinMusic,
+        getTicketImage: ticketImage,
     } = storeToRefs(globalConfig)
+    const ticketImageUrl = ref('')
+    // 解析抽奖券图片（上传的图片存放在 localforage 中）
+    async function resolveTicketImageUrl() {
+        const img = ticketImage.value
+        if (!img?.url) {
+            ticketImageUrl.value = ''
+            return
+        }
+        if (img.url === 'Storage') {
+            const data = await localforage.createInstance({ name: 'imgStore' }).getItem<IFileData>(img.id)
+            ticketImageUrl.value = data?.data ? URL.createObjectURL(data.data as Blob) : ''
+        }
+        else {
+            ticketImageUrl.value = img.url as string
+        }
+    }
     // three初始值
     const ballRotationY = ref(0)
     const containerRef = ref<HTMLElement>()
+    const luckyCardSize = ref({ width: 0, height: 0 })
     const canOperate = ref(true)
     const cameraZ = ref(3000)
     const scene = ref()
@@ -158,6 +178,7 @@ export function useViewModel() {
                 scale: 1,
                 textSize: textSize.value,
                 mod: 'default',
+                ticketImageUrl: ticketImageUrl.value,
             },
             )
             const object = new CSS3DObject(element)
@@ -225,6 +246,7 @@ export function useViewModel() {
                                     scale: 1,
                                     textSize: textSize.value,
                                     mod: 'sphere',
+                                    ticketImageUrl: ticketImageUrl.value,
                                 })
                             })
                         }
@@ -338,8 +360,21 @@ export function useViewModel() {
                         camera.value.rotation.y = 0
                         camera.value.rotation.z = -0
                         controls.value.reset()
+                        nextTick(updateLuckyCardSize)
                     })
             })
+    }
+
+    /**
+     * @description: 读取中奖券在屏幕上的实际尺寸，供结果弹窗保持一致
+     */
+    function updateLuckyCardSize() {
+        const cardIndex = luckyCardList.value[0]
+        const element = cardIndex !== undefined ? objects.value[cardIndex]?.element : null
+        const rect = element?.getBoundingClientRect()
+        if (rect && rect.width > 0 && rect.height > 0) {
+            luckyCardSize.value = { width: rect.width, height: rect.height }
+        }
     }
 
     /**
@@ -470,7 +505,10 @@ export function useViewModel() {
         if (patternList.value.length) {
             for (let i = 0; i < patternList.value.length; i++) {
                 if (i < rowCount.value * 7) {
-                    objects.value[patternList.value[i] - 1].element.style.backgroundColor = rgba(cardColor.value, Math.random() * 0.5 + 0.25)
+                    const target = objects.value[patternList.value[i] - 1]
+                    if (target) {
+                        target.element.style.backgroundColor = rgba(cardColor.value, Math.random() * 0.5 + 0.25)
+                    }
                 }
             }
         }
@@ -574,6 +612,7 @@ export function useViewModel() {
         rollBall(0, 1)
 
         const windowSize = { width: window.innerWidth, height: window.innerHeight }
+        let cameraReset = false
         luckyTargets.value.forEach((person: IPersonConfig, index: number) => {
             const cardIndex = selectCard(luckyCardList.value, tableData.value.length, person.id)
             luckyCardList.value.push(cardIndex)
@@ -606,12 +645,17 @@ export function useViewModel() {
                         scale,
                         textSize: textSize.value,
                         mod: 'lucky',
+                        prizeName: currentPrize.value?.name,
+                        prizeColor: currentPrize.value?.color,
+                        goodsName: currentPrize.value?.prizeName,
+                        ticketImageUrl: ticketImageUrl.value,
                     })
                 })
                 .start()
                 .onComplete(() => {
                     canOperate.value = true
                     currentStatus.value = LotteryStatus.end
+                    nextTick(updateLuckyCardSize)
                 })
             new TWEEN.Tween(item.rotation)
                 .to({
@@ -624,7 +668,10 @@ export function useViewModel() {
                 .onComplete(() => {
                     playWinMusic()
                     confettiFire(index, CONFETTI_FIRE_MAX_COUNT)
-                    resetCamera()
+                    if (!cameraReset) {
+                        cameraReset = true
+                        resetCamera()
+                    }
                 })
         })
     }
@@ -673,6 +720,45 @@ export function useViewModel() {
         }
     }
     /**
+     * @description: 无动画将奖券复位到球体，避免抽奖结束后出现「放回奖券」的补间动画
+     */
+    function resetToSphereWithoutAnimation() {
+        TWEEN.removeAll()
+        luckyCardSize.value = { width: 0, height: 0 }
+        if (intervalTimer.value) {
+            clearInterval(intervalTimer.value)
+            intervalTimer.value = null
+        }
+        objects.value.forEach((object, i) => {
+            const target = targets.sphere[i]
+            if (!target)
+                return
+            object.position.set(target.position.x, target.position.y, target.position.z)
+            object.rotation.set(target.rotation.x, target.rotation.y, target.rotation.z)
+            useElementStyle({
+                element: object.element,
+                person: {} as any,
+                index: i,
+                patternList: patternList.value,
+                patternColor: patternColor.value,
+                cardColor: cardColor.value,
+                cardSize: cardSize.value,
+                scale: 1,
+                textSize: textSize.value,
+                mod: 'sphere',
+                ticketImageUrl: ticketImageUrl.value,
+            })
+        })
+        scene.value.rotation.y = 0
+        luckyCardList.value = []
+        luckyTargets.value = []
+        canOperate.value = true
+        render()
+        if (!intervalTimer.value) {
+            randomBallData()
+        }
+    }
+    /**
      * @description: 继续,意味着这抽奖作数，计入数据库
      */
     async function continueLottery() {
@@ -696,7 +782,10 @@ export function useViewModel() {
         }
         personConfig.addAlreadyPersonList(luckyTargets.value, currentPrize.value)
         prizeConfig.updatePrizeConfig(currentPrize.value)
-        await enterLottery()
+        // 中奖结果已写入，及时清空避免重复计入；奖券直接复位，不播放放回动画
+        resetToSphereWithoutAnimation()
+        currentStatus.value = LotteryStatus.ready
+        rollBall(0.1, 2000)
     }
     /**
      * @description: 放弃本次抽奖，回到初始状态
@@ -705,7 +794,7 @@ export function useViewModel() {
         // 停止抽奖音乐
         stopLotteryMusic()
 
-        enterLottery()
+        resetToSphereWithoutAnimation()
         currentStatus.value = LotteryStatus.init
     }
 
@@ -745,6 +834,7 @@ export function useViewModel() {
                     textSize: textSize.value,
                     scale: 1,
                     mod,
+                    ticketImageUrl: ticketImageUrl.value,
                     type: 'change',
                 })
             }
@@ -862,10 +952,11 @@ export function useViewModel() {
         const startTime = Date.now()
         const maxWaitTime = 2000 // 2秒
 
-        const checkAndInit = () => {
+        const checkAndInit = async () => {
             // 如果人员列表有数据或者等待时间超过2秒，则执行初始化
             if (allPersonList.value.length > 0 || (Date.now() - startTime) >= maxWaitTime) {
                 console.log('初始化完成')
+                await resolveTicketImageUrl()
                 tableData.value = initTableData({ allPersonList: allPersonList.value, rowCount: rowCount.value })
                 initThreeJs()
                 animation()
@@ -901,6 +992,11 @@ export function useViewModel() {
         continueLottery,
         quitLottery,
         containerRef,
+        luckyTargets,
+        luckyCardSize,
+        cardSize,
+        textSize,
+        ticketImageUrl,
         stopLottery,
         enterLottery,
         tableData,

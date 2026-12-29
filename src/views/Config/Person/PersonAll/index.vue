@@ -6,11 +6,13 @@ import DaiysuiTable from '@/components/DaiysuiTable/index.vue'
 import CustomDialog from '@/components/Dialog/index.vue'
 import CustomDrawer from '@/components/Drawer/index.vue'
 import PageHeader from '@/components/PageHeader/index.vue'
+import { MAX_TICKET_COUNT } from '@/constant/config'
 import SinglePersonContent from './components/SinglePerson.vue'
 import { useViewModel } from './useViewModel'
 
 const resetDataDialogRef = ref()
 const delAllDataDialogRef = ref()
+const generateTicketsDialogRef = ref()
 const exportInputFileRef = ref()
 const addOnePersonDrawerRef = ref()
 const {
@@ -24,6 +26,8 @@ const {
     allPersonList,
     tableColumnList,
     downloadTemplate,
+    ticketCount,
+    generateTickets,
 } = useViewModel({ exportInputFileRef })
 const { t } = useI18n()
 const limitType = '.xlsx,.xls'
@@ -41,6 +45,12 @@ const limitType = '.xlsx,.xls'
     :title="t('dialog.titleTip')"
     :desc="t('dialog.dialogDelAllPerson')"
     :submit-func="deleteAll"
+  />
+  <CustomDialog
+    ref="generateTicketsDialogRef"
+    :title="t('dialog.titleTip')"
+    :desc="t('dialog.dialogGenerateTickets', { count: ticketCount })"
+    :submit-func="generateTickets"
   />
   <CustomDrawer ref="addOnePersonDrawerRef">
     <template #content>
@@ -88,6 +98,19 @@ const limitType = '.xlsx,.xls'
           </button>
           <button class="btn btn-neutral btn-sm" @click="addOnePersonDrawerRef.showDrawer()">
             {{ t('button.add') }}
+          </button>
+          <div class="flex items-center gap-1">
+            <span>{{ t('data.ticketCount') }}:</span>
+            <input
+              v-model.number="ticketCount"
+              type="number"
+              min="1"
+              :max="MAX_TICKET_COUNT"
+              class="input input-bordered input-sm w-20"
+            >
+          </div>
+          <button class="btn btn-primary btn-sm" @click="generateTicketsDialogRef.showDialog()">
+            {{ t('button.generateTickets') }}
           </button>
           <div>
             <span>{{ t('table.luckyPeopleNumber') }}:</span>

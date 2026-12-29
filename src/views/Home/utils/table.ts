@@ -74,6 +74,20 @@ export function createSphereVertices({ objectsLength }: { objectsLength: number 
     return resObjects
 }
 
+const CONFETTI_Z_INDEX = 250
+// 喜庆配色：红、金、橙、粉、白，避免默认调色板中的蓝色
+const CONFETTI_COLORS = ['#dc2626', '#ef4444', '#ffd700', '#facc15', '#fb923c', '#f472b6', '#ffffff']
+// canvas-confetti 按 colors[i % length] 顺序取色，每次随机打乱，避免少量粒子时只取到前几个红色
+function getConfettiColors() {
+    const colors = [...CONFETTI_COLORS]
+    for (let i = colors.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1))
+        const temp = colors[i]
+        colors[i] = colors[j]
+        colors[j] = temp
+    }
+    return colors
+}
 export function confettiFire(index: number, maxLimit: number) {
     if (index > maxLimit) {
         return
@@ -87,6 +101,8 @@ export function confettiFire(index: number, maxLimit: number) {
             angle: 60,
             spread: 55,
             origin: { x: 0 },
+            zIndex: CONFETTI_Z_INDEX,
+            colors: getConfettiColors(),
         })
         // and launch a few from the right edge
         confetti({
@@ -94,6 +110,8 @@ export function confettiFire(index: number, maxLimit: number) {
             angle: 120,
             spread: 55,
             origin: { x: 1 },
+            zIndex: CONFETTI_Z_INDEX,
+            colors: getConfettiColors(),
         })
         console.log('requestAnimationFrame')
         // keep going until we are out of time
@@ -130,5 +148,7 @@ function centerFire(particleRatio: number, opts: any) {
         origin: { y: 0.7 },
         ...opts,
         particleCount: Math.floor(count * particleRatio),
+        zIndex: CONFETTI_Z_INDEX,
+        colors: getConfettiColors(),
     })
 }

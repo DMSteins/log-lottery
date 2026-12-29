@@ -1,15 +1,16 @@
 import type { Ref } from 'vue'
 import type { IPersonConfig } from '@/types/storeType'
+import dayjs from 'dayjs'
 import { storeToRefs } from 'pinia'
 import { v4 as uuidv4 } from 'uuid'
 import { inject, ref, toRaw } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from 'vue-toast-notification'
-import * as XLSX from 'xlsx'
 import { loadingKey } from '@/components/Loading'
+import { MAX_TICKET_COUNT, TICKET_NAME } from '@/constant/config'
 import i18n from '@/locales/i18n'
 import useStore from '@/store'
-import { addOtherInfo } from '@/utils'
+import { addOtherInfo, exportPersonExcel } from '@/utils'
 import { readFileBinary, readLocalFileAsArraybuffer } from '@/utils/file'
 import { tableColumns } from './columns'
 import ImportExcelWorker from './importExcel.worker?worker'
@@ -22,10 +23,11 @@ export function useViewModel({ exportInputFileRef }: { exportInputFileRef: Ref<H
     const toast = useToast()
     const worker: Worker | null = new ImportExcelWorker()
     const loading = inject(loadingKey)
-    const personConfig = useStore().personConfig
+    const { personConfig, globalConfig } = useStore()
     const { getAllPersonList: allPersonList, getAlreadyPersonList: alreadyPersonList } = storeToRefs(personConfig)
     const tableColumnList = tableColumns({ handleDeletePerson: delPersonItem })
     const addPersonModalVisible = ref(false)
+    const ticketCount = ref(globalConfig.getTicketCount)
     const singlePersonData = ref<IBasePersonConfig>({
         uid: '',
         name: '',
@@ -123,43 +125,7 @@ export function useViewModel({ exportInputFileRef }: { exportInputFileRef: Ref<H
     }
     // 导出数据
     function exportData() {
-        let data = JSON.parse(JSON.stringify(allPersonList.value))
-        // 排除一些字段
-        for (let i = 0; i < data.length; i++) {
-            delete data[i].x
-            delete data[i].y
-            delete data[i].id
-            delete data[i].createTime
-            delete data[i].updateTime
-            delete data[i].prizeId
-            // 修改字段名称
-            if (data[i].isWin) {
-                data[i].isWin = i18n.global.t('data.yes')
-            }
-            else {
-                data[i].isWin = i18n.global.t('data.no')
-            }
-            // 格式化数组为
-            data[i].prizeTime = data[i].prizeTime.join(',')
-            data[i].prizeName = data[i].prizeName.join(',')
-        }
-        let dataString = JSON.stringify(data)
-        dataString = dataString
-            .replaceAll(/uid/g, i18n.global.t('data.number'))
-            .replaceAll(/isWin/g, i18n.global.t('data.isWin'))
-            .replaceAll(/department/g, i18n.global.t('data.department'))
-            .replaceAll(/name/g, i18n.global.t('data.name'))
-            .replaceAll(/identity/g, i18n.global.t('data.identity'))
-            .replaceAll(/prizeName/g, i18n.global.t('data.prizeName'))
-            .replaceAll(/prizeTime/g, i18n.global.t('data.prizeTime'))
-
-        data = JSON.parse(dataString)
-
-        if (data.length > 0) {
-            const dataBinary = XLSX.utils.json_to_sheet(data)
-            const dataBinaryBinary = XLSX.utils.book_new()
-            XLSX.utils.book_append_sheet(dataBinaryBinary, dataBinary, 'Sheet1')
-            XLSX.writeFile(dataBinaryBinary, 'data.xlsx')
+        if (exportPersonExcel(allPersonList.value, 'data.xlsx')) {
             toast.open({
                 message: t('error.exportSuccess'),
                 type: 'success',
@@ -190,6 +156,38 @@ export function useViewModel({ exportInputFileRef }: { exportInputFileRef: Ref<H
         addOnePersonDrawerRef.closeDrawer()
         singlePersonData.value = {} as IBasePersonConfig
     }
+    // 生成编号 1 - N 的羊年抽奖券，作为抽奖名单
+    function generateTickets() {
+        const count = Math.floor(Number(ticketCount.value))
+        if (!Number.isFinite(count) || count < 1 || count > MAX_TICKET_COUNT) {
+            toast.open({
+                message: t('error.ticketCountInvalid', { max: MAX_TICKET_COUNT }),
+                type: 'warning',
+                position: 'top-right',
+            })
+            return
+        }
+        globalConfig.setTicketCount(count)
+        const baseTime = Date.now()
+        const tickets = addOtherInfo(Array.from({ length: count }, (_, index) => ({
+            uid: String(index + 1),
+            name: String(index + 1),
+            department: TICKET_NAME,
+            identity: '',
+            avatar: '',
+        })))
+        // 保证按 createTime 排序后编号仍为 1 - N
+        tickets.forEach((item, index) => {
+            item.createTime = dayjs(baseTime + index).format('YYYY-MM-DD HH:mm:ss:SSS')
+        })
+        personConfig.resetPerson()
+        personConfig.addNotPersonList(tickets)
+        toast.open({
+            message: t('error.ticketGenerateSuccess', { count }),
+            type: 'success',
+            position: 'top-right',
+        })
+    }
     return {
         resetData,
         deleteAll,
@@ -202,5 +200,7 @@ export function useViewModel({ exportInputFileRef }: { exportInputFileRef: Ref<H
         addPersonModalVisible,
         singlePersonData,
         downloadTemplate,
+        ticketCount,
+        generateTickets,
     }
 }

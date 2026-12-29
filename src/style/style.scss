@@ -112,3 +112,60 @@
         object-fit: cover;
     }
 }
+
+// 抽奖券图片卡片：编号与奖项叠加在票面上
+.ticket-card {
+    overflow: hidden;
+
+    .card-id,
+    .card-avatar {
+        display: none !important;
+    }
+
+    .card-name {
+        position: absolute !important;
+        top: 8px !important;
+        left: 50% !important;
+        right: auto !important;
+        transform: translateX(-50%) !important;
+        width: auto !important;
+        min-width: 40px;
+        max-width: 80%;
+        padding: 2px 10px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.9);
+        color: #b91c1c;
+        line-height: 1.4 !important;
+        text-shadow: none !important;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        z-index: 2;
+    }
+
+    .card-detail {
+        bottom: 8px !important;
+        left: 50% !important;
+        right: auto !important;
+        transform: translateX(-50%);
+        width: auto;
+        max-width: 90%;
+        padding: 2px 8px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.9);
+        color: #b91c1c;
+        line-height: 1.35 !important;
+        text-align: center;
+        text-shadow: none !important;
+        z-index: 2;
+
+        .award-name {
+            display: inline-block;
+            padding: 0 4px;
+            border-radius: 4px;
+            background: rgba(0, 0, 0, 0.55);
+            font-weight: 700;
+        }
+    }
+}
