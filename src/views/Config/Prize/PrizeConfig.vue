@@ -312,7 +312,7 @@ function onOpenSeparate(item: IPrizeConfig) {
               <div class="pc-field">
                 <span :id="fieldId(item, 'color-label')" class="pc-label">{{ t('table.awardColor') }}</span>
                 <div class="pc-color">
-                  <ColorPicker v-model="item.color" v-model:pure-color="item.color" />
+                  <ColorPicker v-model="item.color" v-model:pure-color="item.color" disable-alpha />
                   <span class="pc-color__value">{{ item.color }}</span>
                 </div>
               </div>

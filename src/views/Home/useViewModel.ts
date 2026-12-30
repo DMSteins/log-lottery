@@ -14,7 +14,7 @@ import dongSound from '@/assets/audio/end.mp3'
 import enterAudio from '@/assets/audio/enter.wav'
 import worldCupAudio from '@/assets/audio/worldcup.mp3'
 import { CONFETTI_FIRE_MAX_COUNT, SINGLE_TIME_MAX_PERSON_COUNT } from '@/constant/config'
-import { useElementPosition, useElementStyle } from '@/hooks/useElement'
+import { getLuckyCardRule, useElementPosition, useElementStyle } from '@/hooks/useElement'
 import i18n from '@/locales/i18n'
 import useStore from '@/store'
 import { selectCard } from '@/utils'
@@ -23,6 +23,23 @@ import { LotteryStatus } from './type'
 import { confettiFire, createSphereVertices, createTableVertices, getRandomElements, initTableData } from './utils'
 
 const maxAudioLimit = 10
+// 抽奖过程音效：旋转时循环播放 worldcup，结束时播放 end
+const lotteryBgmSource = worldCupAudio
+const endSoundSource = dongSound
+const preloadedAudios: HTMLAudioElement[] = []
+
+/** 预加载抽奖音效，避免首次点击播放时延迟 */
+function preloadLotterySounds() {
+    if (preloadedAudios.length) {
+        return
+    }
+    [lotteryBgmSource, endSoundSource].forEach((src) => {
+        const audio = new Audio(src)
+        audio.preload = 'auto'
+        preloadedAudios.push(audio)
+    })
+}
+
 export function useViewModel() {
     const toast = useToast()
     // store里面存储的值
@@ -96,6 +113,25 @@ export function useViewModel() {
 
     // 抽奖音乐相关
     const lotteryMusic = ref<HTMLAudioElement | null>(null)
+
+    // 球体待机持续缓慢自转
+    const IDLE_ROTATION_SPEED = 0.0003 // 弧度/毫秒，约 21 秒一圈
+    const IDLE_RENDER_INTERVAL = 32 // 约 30fps，降低 CSS3D 渲染开销
+    let isSphereFormed = false
+    let isIdleRotating = false
+    let lastIdleRenderTime = 0
+
+    function startIdleRotation() {
+        if (!isSphereFormed) {
+            return
+        }
+        isIdleRotating = true
+        lastIdleRenderTime = performance.now()
+    }
+
+    function stopIdleRotation() {
+        isIdleRotating = false
+    }
 
     function initThreeJs() {
         const felidView = 40
@@ -281,26 +317,42 @@ export function useViewModel() {
     /**
      * [animation update all tween && controls]
      */
-    function animation() {
+    function animation(timestamp: number = performance.now()) {
+        if (isIdleRotating && scene.value) {
+            const idleDelta = timestamp - lastIdleRenderTime
+            if (idleDelta >= IDLE_RENDER_INTERVAL) {
+                // 减去整圈，避免角度长时间累积导致精度问题
+                scene.value.rotation.y = (scene.value.rotation.y + Math.min(idleDelta, 100) * IDLE_ROTATION_SPEED) % (Math.PI * 2)
+                lastIdleRenderTime = timestamp
+                render()
+            }
+        }
         TWEEN.update()
         if (controls.value) {
             controls.value.update()
         }
-        // 设置自动旋转
-        // 设置相机位置
         animationFrameId.value = requestAnimationFrame(animation)
     }
     /**
-     * @description: 旋转的动画
+     * @description: 旋转的动画（基于当前角度叠加，避免状态切换时跳变）
      * @param rotateY 绕y轴旋转圈数
      * @param duration 持续时间，单位秒
      */
     function rollBall(rotateY: number, duration: number) {
         TWEEN.removeAll()
+        stopIdleRotation()
 
         return new Promise((resolve) => {
-            scene.value.rotation.y = 0
-            ballRotationY.value = Math.PI * rotateY * 1000
+            if (rotateY === 0) {
+                // 停转时对齐正面，保证中奖卡片飞到屏幕中央而非侧面
+                scene.value.rotation.y = 0
+                ballRotationY.value = 0
+            }
+            else {
+                // 旋转目标取 2π 整数倍，使快速旋转自然停在正面，无需跳变
+                const targetY = scene.value.rotation.y + Math.PI * rotateY * 1000
+                ballRotationY.value = Math.ceil(targetY / (Math.PI * 2)) * Math.PI * 2
+            }
             const rotateObj = new TWEEN.Tween(scene.value.rotation)
             rotateObj
                 .to(
@@ -319,6 +371,8 @@ export function useViewModel() {
                     resolve('')
                 })
                 .onComplete(() => {
+                    // 与 2π 整数倍同角度，归零避免数值无限增长
+                    scene.value.rotation.y = 0
                     resolve('')
                 })
         })
@@ -366,30 +420,35 @@ export function useViewModel() {
     }
 
     /**
-     * @description: 读取中奖券在屏幕上的实际尺寸，供结果弹窗保持一致
+     * @description: 根据相机透视计算中奖券在屏幕上的尺寸，供结果弹窗保持一致（不受相机/场景动画时序影响）
      */
     function updateLuckyCardSize() {
-        const cardIndex = luckyCardList.value[0]
-        const element = cardIndex !== undefined ? objects.value[cardIndex]?.element : null
-        const rect = element?.getBoundingClientRect()
-        if (rect && rect.width > 0 && rect.height > 0) {
-            luckyCardSize.value = { width: rect.width, height: rect.height }
+        if (!renderer.value || !camera.value || !luckyTargets.value.length) {
+            return
+        }
+        const { height: rendererHeight } = renderer.value.getSize()
+        const fovRad = (camera.value.fov * Math.PI) / 180
+        // CSS3DRenderer 的 perspective = projectionMatrix.elements[5] * height / 2
+        const perspective = rendererHeight / (2 * Math.tan(fovRad / 2))
+        const distance = camera.value.position.z - 1000 // 中奖卡片位于 z = 1000
+        if (distance <= 0) {
+            return
+        }
+        const projection = perspective / distance
+        const rule = getLuckyCardRule(luckyTargets.value.length)
+        luckyCardSize.value = {
+            width: cardSize.value.width * rule.scale * projection,
+            height: cardSize.value.height * rule.scale * projection,
         }
     }
 
     /**
-     * @description: 开始抽奖音乐
+     * @description: 开始抽奖旋转时的背景音乐（worldcup）
      */
     function startLotteryMusic() {
-        if (!isPlayWinMusic.value) {
-            return
-        }
-        if (lotteryMusic.value) {
-            lotteryMusic.value.pause()
-            lotteryMusic.value = null
-        }
+        stopLotteryMusic()
 
-        lotteryMusic.value = new Audio(worldCupAudio)
+        lotteryMusic.value = new Audio(lotteryBgmSource)
         lotteryMusic.value.loop = true
         lotteryMusic.value.volume = 0.7
 
@@ -399,57 +458,41 @@ export function useViewModel() {
     }
 
     /**
-     * @description: 停止抽奖音乐
+     * @description: 停止抽奖背景音乐
      */
     function stopLotteryMusic() {
-        if (!isPlayWinMusic.value) {
-            return
-        }
         if (lotteryMusic.value) {
             lotteryMusic.value.pause()
+            lotteryMusic.value.src = ''
+            lotteryMusic.value.load()
             lotteryMusic.value = null
         }
     }
 
     /**
-     * @description: 播放结束音效
+     * @description: 播放结束音效（end）
      */
     function playEndSound() {
-        if (!isPlayWinMusic.value) {
-            return
-        }
-        console.log('准备播放结束音效', dongSound)
-
         // 清理已结束的音频
         playingAudios.value = playingAudios.value.filter(audio => !audio.ended)
 
         try {
-            const endSound = new Audio(dongSound)
+            const endSound = new Audio(endSoundSource)
             endSound.volume = 1.0
-
-            // 简化播放逻辑
-            const playPromise = endSound.play()
-
-            if (playPromise) {
-                playPromise
-                    .then(() => {
-                        console.log('结束音效播放成功')
-                        playingAudios.value.push(endSound)
-                    })
-                    .catch((err) => {
-                        console.error('播放失败:', err.name, err.message)
-                        if (err.name === 'NotAllowedError') {
-                            console.warn('自动播放被阻止，需用户交互后播放')
-                        }
-                    })
-            }
-
             endSound.onended = () => {
-                console.log('结束音效播放完成')
                 const index = playingAudios.value.indexOf(endSound)
-                if (index > -1)
+                if (index > -1) {
                     playingAudios.value.splice(index, 1)
+                }
             }
+
+            endSound.play()
+                .then(() => {
+                    playingAudios.value.push(endSound)
+                })
+                .catch((error) => {
+                    console.error('播放结束音效失败:', error)
+                })
         }
         catch (error) {
             console.error('创建音频对象失败:', error)
@@ -460,17 +503,12 @@ export function useViewModel() {
      * @description: 重置音频状态
      */
     function resetAudioState() {
-        if (!isPlayWinMusic.value) {
-            return
-        }
-        // 停止抽奖音乐
         stopLotteryMusic()
 
-        // 清理所有正在播放的音频
         playingAudios.value.forEach((audio) => {
-            if (!audio.ended && !audio.paused) {
-                audio.pause()
-            }
+            audio.pause()
+            audio.src = ''
+            audio.load()
         })
         playingAudios.value = []
     }
@@ -485,19 +523,9 @@ export function useViewModel() {
             return
         }
 
-        // 重置音频状态
+        // 重置音频状态并预加载抽奖音效
         resetAudioState()
-
-        // 预加载音频资源以解决浏览器自动播放策略
-        try {
-            const audioContext = window.AudioContext || (window as any).webkitAudioContext
-            if (audioContext) {
-                console.log('音频上下文可用')
-            }
-        }
-        catch (e) {
-            console.warn('音频上下文不可用:', e)
-        }
+        preloadLotterySounds()
 
         if (!intervalTimer.value) {
             randomBallData()
@@ -512,10 +540,15 @@ export function useViewModel() {
                 }
             }
         }
-        canOperate.value = false
-        await transform(targets.sphere, 1000)
+        if (!isSphereFormed) {
+            canOperate.value = false
+            stopIdleRotation()
+            await transform(targets.sphere, 1000)
+            isSphereFormed = true
+        }
         currentStatus.value = LotteryStatus.ready
-        rollBall(0.1, 2000)
+        canOperate.value = true
+        startIdleRotation()
     }
     /**
      * @description 开始抽奖
@@ -720,25 +753,29 @@ export function useViewModel() {
         }
     }
     /**
-     * @description: 无动画将奖券复位到球体，避免抽奖结束后出现「放回奖券」的补间动画
+     * @description: 无动画将中奖奖券复位到球体，避免抽奖结束后出现「放回奖券」的补间动画
      */
     function resetToSphereWithoutAnimation() {
         TWEEN.removeAll()
+        stopIdleRotation()
+        isSphereFormed = true
         luckyCardSize.value = { width: 0, height: 0 }
         if (intervalTimer.value) {
             clearInterval(intervalTimer.value)
             intervalTimer.value = null
         }
-        objects.value.forEach((object, i) => {
-            const target = targets.sphere[i]
-            if (!target)
+        // 仅中奖奖券在抽奖时改变了位置与样式，其余奖券仍保持球体状态
+        luckyCardList.value.forEach((cardIndex) => {
+            const object = objects.value[cardIndex]
+            const target = targets.sphere[cardIndex]
+            if (!object || !target)
                 return
             object.position.set(target.position.x, target.position.y, target.position.z)
             object.rotation.set(target.rotation.x, target.rotation.y, target.rotation.z)
             useElementStyle({
                 element: object.element,
                 person: {} as any,
-                index: i,
+                index: cardIndex,
                 patternList: patternList.value,
                 patternColor: patternColor.value,
                 cardColor: cardColor.value,
@@ -749,7 +786,6 @@ export function useViewModel() {
                 ticketImageUrl: ticketImageUrl.value,
             })
         })
-        scene.value.rotation.y = 0
         luckyCardList.value = []
         luckyTargets.value = []
         canOperate.value = true
@@ -757,6 +793,7 @@ export function useViewModel() {
         if (!intervalTimer.value) {
             randomBallData()
         }
+        startIdleRotation()
     }
     /**
      * @description: 继续,意味着这抽奖作数，计入数据库
@@ -785,14 +822,12 @@ export function useViewModel() {
         // 中奖结果已写入，及时清空避免重复计入；奖券直接复位，不播放放回动画
         resetToSphereWithoutAnimation()
         currentStatus.value = LotteryStatus.ready
-        rollBall(0.1, 2000)
     }
     /**
      * @description: 放弃本次抽奖，回到初始状态
      */
     function quitLottery() {
-        // 停止抽奖音乐
-        stopLotteryMusic()
+        resetAudioState()
 
         resetToSphereWithoutAnimation()
         currentStatus.value = LotteryStatus.init
@@ -874,7 +909,9 @@ export function useViewModel() {
      * @description: 清理资源，避免内存溢出
      */
     function cleanup() {
-        // 停止所有Tween动画
+        // 停止球体自转和所有Tween动画
+        stopIdleRotation()
+        isSphereFormed = false
         TWEEN.removeAll()
 
         // 清理动画循环
@@ -884,19 +921,8 @@ export function useViewModel() {
         clearInterval(intervalTimer.value)
         intervalTimer.value = null
 
-        // 停止抽奖音乐
-        stopLotteryMusic()
-
-        // 清理所有音频资源
-        playingAudios.value.forEach((audio) => {
-            if (!audio.ended && !audio.paused) {
-                audio.pause()
-            }
-            // 释放音频资源
-            audio.src = ''
-            audio.load()
-        })
-        playingAudios.value = []
+        // 停止并释放所有音频资源
+        resetAudioState()
 
         if (scene.value) {
             scene.value.traverse((object: Object3D) => {
@@ -957,6 +983,7 @@ export function useViewModel() {
             if (allPersonList.value.length > 0 || (Date.now() - startTime) >= maxWaitTime) {
                 console.log('初始化完成')
                 await resolveTicketImageUrl()
+                preloadLotterySounds()
                 tableData.value = initTableData({ allPersonList: allPersonList.value, rowCount: rowCount.value })
                 initThreeJs()
                 animation()

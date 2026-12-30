@@ -1,6 +1,7 @@
 import type { IPrizeConfig } from '@/types/storeType'
 import { defineStore } from 'pinia'
 import { DEFAULT_PRIZE_NAME_COLOR } from '@/constant/config'
+import { getPrizeNameColor } from '@/utils/color'
 import { defaultCurrentPrize, defaultPrizeList } from './data'
 
 function createEmptyTemporaryPrize(): IPrizeConfig {
@@ -128,9 +129,7 @@ export const usePrizeConfig = defineStore('prize', {
                 if (item.prizeName === undefined) {
                     item.prizeName = ''
                 }
-                if (!item.color) {
-                    item.color = DEFAULT_PRIZE_NAME_COLOR
-                }
+                item.color = getPrizeNameColor(item.color)
             }
             this.prizeConfig.prizeList.forEach(normalize)
             normalize(this.prizeConfig.currentPrize)

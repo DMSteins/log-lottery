@@ -61,7 +61,7 @@ defineExpose({
           <div class="label">
             <span class="label-text">{{ t('table.awardColor') }}:</span>
           </div>
-          <ColorPicker v-model="temporaryPrize.color" v-model:pure-color="temporaryPrize.color" />
+          <ColorPicker v-model="temporaryPrize.color" v-model:pure-color="temporaryPrize.color" disable-alpha />
         </label>
         <label class="flex w-full max-w-xs">
           <div class="label">

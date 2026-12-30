@@ -49,7 +49,7 @@ export function rgbToHex(color: string) {
         return color
     }
     // 匹配rgba或rgb格式的字符串
-    const rgbaMatch = color.match(/^rgba?\((\d+),(\d+),(\d+),?(\d+(?:\.\d+)?|\.\d+)?\)$/i)
+    const rgbaMatch = color.match(/^rgba?\((\d+),(\d+),(\d+)(?:,([0-9.]+))?\)$/i)
     if (!rgbaMatch) {
         throw new Error('Invalid color format')
     }
@@ -74,10 +74,26 @@ export function rgbToHex(color: string) {
     return hex
 }
 
-// 获取奖项名称颜色，兼容旧配置并校验颜色格式
+// 去除颜色中的透明度
+export function removeColorAlpha(color: string) {
+    const value = color.trim()
+    if (/^#[0-9a-f]{8}$/i.test(value)) {
+        return value.slice(0, 7)
+    }
+    if (/^#[0-9a-f]{4}$/i.test(value)) {
+        return `#${value[1]}${value[2]}${value[3]}`
+    }
+    const rgbMatch = value.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*[,/]\s*[\d.]+%?)?\s*\)$/i)
+    if (rgbMatch) {
+        return `rgb(${rgbMatch[1]}, ${rgbMatch[2]}, ${rgbMatch[3]})`
+    }
+    return value
+}
+
+// 获取奖项名称颜色，兼容旧配置并校验颜色格式（始终不带透明度）
 export function getPrizeNameColor(color?: string) {
-    if (!color || !/^(?:#[0-9a-fA-F]{3,8}|rgba?\([0-9.,\s%]+\))$/.test(color.trim())) {
+    if (!color || !/^(?:#[0-9a-f]{3,4}|#[0-9a-f]{6}|#[0-9a-f]{8}|rgba?\([0-9.,\s%]+\))$/i.test(color.trim())) {
         return DEFAULT_PRIZE_NAME_COLOR
     }
-    return color.trim()
+    return removeColorAlpha(color)
 }
